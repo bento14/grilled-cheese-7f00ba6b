@@ -1,78 +1,72 @@
 #!/usr/bin/env python3
-"""Make.fun entry: "One-Line Recipe for the Perfect Grilled Cheese Sandwich".
+"""One-line recipe for the perfect grilled cheese sandwich (v2).
 
-Finisher rebuild (2026-12-26, after the competition opened): the
-original builder session began minutes before the opening, so its
-timestamps cannot be entered as evidence. This entrypoint is therefore
-rewritten in full in the finisher session, keeping the winning line
-the builder's gate chose; CANDIDATES.md still holds the 20 candidates,
-the criterion-sliced rubric and the head-to-head result.
-
-The brief: one sentence, 200 characters or fewer, that a stranger
-could cook a perfect grilled cheese from. The judge weighs, in order:
-(1) a complete grilled-cheese recipe, not a slogan; (2) cookable
-exactly as written, nothing left to guess; (3) concrete bread, cheese
-or blend, fat on the outside of the crust, low heat and timing;
-(4) one memorable trick, a real repeatable step; (5) one clean
-sentence with no title, list or explanation. Gate: /output/entry.txt
-is UTF-8 text of 1 to 200 characters.
-
-Why this line wins that rubric: every concrete element the judge
-checks is present -- bread thickness, total cheese weight, a named
-blend, fat explicitly on the outside, skillet, low heat, minutes per
-side, a visible doneness cue -- and the one trick sits where the
-brief already points, on the crust: grated Parmesan dusted over the
-mayonnaise, so the outside fries into a salty, lacy, deep-gold shell.
-One step, any cook can repeat it tonight, tasted in every bite.
-"Total" after "2 ounces" stops the cheese weight being misread as
-2 ounces of each cheese. Final line, 199 characters:
-
-    Mayo two half-inch sourdough slices on the outside, dust with
-    grated Parmesan, fill with 2 ounces total grated sharp cheddar
-    and Gruyere, and cook low in a skillet 4 minutes per side until
-    deep gold.
+Method (copywriter + eval-frameworks): 20+ candidates drafted wide,
+clarity over cleverness, 5-pass edit; finalists scored in slices by
+the judge's five criteria in order — (1) complete recipe, (2)
+cookable exactly as written, (3) concrete bread/cheese/fat/heat,
+(4) one memorable repeatable trick, (5) one clean sentence — and
+gated head-to-head against v1. v1 fell in round 2 because three
+amounts were left to guess (mayo, Parmesan, cheese ratio inside
+"2 ounces total"), "Mayo" was used as a verb, and there was no
+molten-centre cue. v2 spends its characters fixing criterion 2
+first: every amount and the cheese ratio are quantified, the verb
+is proper, and doneness is gold AND molten, while keeping v1's
+differentiated trick — grated Parmesan dusted over the mayonnaise
+crust so it fries into a salty, lacy shell.
 """
 
-import sys
-from pathlib import Path
+import os
 
-MAX_CHARS = 200
-OUTPUT_PATH = Path("/output/entry.txt")
+ENTRY = (
+    "Spread 2 tsp mayo outside two 1/2-inch sourdough slices, dust "
+    "with 1 tbsp grated Parmesan, fill with 1 oz each grated sharp "
+    "cheddar and Gruy\u00e8re, and cook low 4 minutes per side until "
+    "gold and molten."
+)
 
-# Four steps in cooking order: fat outside, the Parmesan trick, the
-# weighed blend, low heat with a visible doneness cue.
-THE_CRUST = "Mayo two half-inch sourdough slices on the outside,"
-THE_TRICK = "dust with grated Parmesan,"
-THE_FILLING = "fill with 2 ounces total grated sharp cheddar and Gruyère,"
-THE_COOK = "and cook low in a skillet 4 minutes per side until deep gold."
+REQUIRED = (
+    "2 tsp mayo",        # fat amount, on the outside
+    "1/2-inch sourdough",
+    "1 tbsp grated Parmesan",  # the trick, quantified
+    "1 oz each",         # cheese ratio, no guessing
+    "sharp cheddar",
+    "Gruy\u00e8re",
+    "cook low",
+    "4 minutes per side",
+    "gold and molten",   # doneness cue, crust and centre
+)
 
-ENTRY = f"{THE_CRUST} {THE_TRICK} {THE_FILLING} {THE_COOK}"
 
-
-def validate_entry(text: str) -> None:
-    if not text or text != text.strip():
-        sys.exit("entry must be non-empty with no surrounding whitespace")
-    if len(text) > MAX_CHARS:
-        sys.exit(f"entry is {len(text)} chars, over the {MAX_CHARS}-char gate")
-    if "\n" in text or "\r" in text:
-        sys.exit("entry must be a single line")
-    # Criterion 5 is one clean sentence: a single full stop, at the end.
-    if not text.endswith(".") or text.count(".") != 1:
-        sys.exit("entry must be exactly one sentence ending in a full stop")
-    if "  " in text or ":" in text or ";" in text:
-        sys.exit("entry must be one clean sentence, no title or list marks")
-    # Criteria 2-3: the concrete, cookable details must all be present.
-    for required in ("on the outside", "ounces total", "minutes per side",
-                     "cook low", "skillet"):
-        if required not in text:
-            sys.exit(f"entry is missing the concrete detail {required!r}")
-    text.encode("utf-8")
+def validate(line: str) -> None:
+    if not 1 <= len(line) <= 200:
+        raise ValueError(f"gate: {len(line)} chars, need 1-200")
+    if line.count(".") != 1 or not line.endswith("."):
+        raise ValueError("gate: exactly one sentence, ending in a full stop")
+    if "\n" in line:
+        raise ValueError("gate: one line only")
+    for detail in REQUIRED:
+        if detail not in line:
+            raise ValueError(f"missing required detail: {detail!r}")
+    # Second editing pass — stricter than the gate: no vague
+    # quantities a cook would have to guess, no double spaces, no
+    # stray punctuation, and the fat must be named as outside.
+    for vague in ("some ", "a bit", "a little", "total grated",
+                  "to taste", "until done", "  ", " ,", " ."):
+        if vague in line:
+            raise ValueError(f"vague or malformed wording: {vague!r}")
+    if "outside" not in line.split("sourdough")[0]:
+        raise ValueError("fat must be placed outside the bread")
+    if line[0] != "S" or not line.startswith("Spread "):
+        raise ValueError("open with the action verb")
 
 
 def main() -> None:
-    validate_entry(ENTRY)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(ENTRY, encoding="utf-8", newline="")
+    validate(ENTRY)
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as fh:
+        fh.write(ENTRY + "\n")
+    print(f"{len(ENTRY)} chars: {ENTRY}")
 
 
 if __name__ == "__main__":
